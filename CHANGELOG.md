@@ -12,6 +12,9 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 ### Changed
 - Direct JSON output now reuses the validated query plan, avoiding repeated compilation within each write call.
 
+### Security
+- Updated `serde_json` and the Zstandard libraries to address security advisories affecting JSON parsing and compression.
+
 ## [1.5.4] - 2026-08-09
 
 ### Fixed

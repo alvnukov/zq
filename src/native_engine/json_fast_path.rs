@@ -817,6 +817,7 @@ fn eval_path_step_owned<'a>(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::c_compat::math::NumberTestingExt;
     use crate::native_engine::vm_core::compile;
     use serde_json::json;
 

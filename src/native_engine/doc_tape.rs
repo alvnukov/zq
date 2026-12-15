@@ -1,3 +1,4 @@
+use crate::c_compat::math::NumberTestingExt;
 use crate::value::{
     take_pooled_object_map_with_capacity, take_pooled_value_vec_with_capacity, ZqValue,
 };

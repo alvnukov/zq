@@ -4,6 +4,7 @@ use super::ir::{
     ProgramFunction,
 };
 use super::parser;
+use crate::c_compat::math::NumberTestingExt;
 use crate::c_compat::{
     container as c_container, json as c_json, math as c_math, string as c_string, time as c_time,
     value as c_value,

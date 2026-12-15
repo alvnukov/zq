@@ -1,5 +1,5 @@
 use super::json_color::{render_json_value_colored, write_jq_style_escaped_del, JsonColorOptions};
-use super::Error;
+use super::{Error, NumberTestingExt};
 use serde::ser::{SerializeMap, SerializeSeq};
 use serde::Serialize;
 use serde_json::Value as JsonValue;

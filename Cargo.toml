@@ -16,7 +16,8 @@ clap = { version = "4.5", features = ["derive"] }
 clap_complete = "4.5"
 serde = { version = "1", features = ["derive"] }
 serde_yaml = { package = "serde_norway", version = "0.9.42" }
-serde_json = { version = "1", features = ["preserve_order", "arbitrary_precision", "unbounded_depth"] }
+# The jq number constructor uses a versioned serde_json extension (see c_compat/math.rs).
+serde_json = { version = "=1.0.157", features = ["preserve_order", "arbitrary_precision", "unbounded_depth"] }
 serde_stacker = "0.1"
 thiserror = "1"
 indexmap = { version = "2", features = ["serde"] }

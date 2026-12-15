@@ -1,4 +1,4 @@
-use crate::c_compat::math as c_math;
+use crate::c_compat::math::{self as c_math, NumberTestingExt};
 use crate::value::ZqValue;
 
 use super::super::ast::{BinaryOp, Stage};

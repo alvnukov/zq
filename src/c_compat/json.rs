@@ -187,6 +187,7 @@ fn normalize_for_tojson_with_depth(value: ZqValue, depth: usize) -> ZqValue {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::c_compat::math::NumberTestingExt;
 
     #[test]
     fn check_fromjson_depth_limit_rejects_too_deep_payloads() {

@@ -2,6 +2,10 @@
 use crate::value::ZqValue;
 use std::cmp::Ordering;
 
+// jq preserves exponent spelling and represents NaN and infinities internally.
+// Number::from_str normalizes the former and rejects the latter.
+pub(crate) use serde_json::__private157::NumberTestingExt;
+
 fn dtoi_saturating(value: f64) -> i64 {
     if value >= i64::MAX as f64 {
         i64::MAX

@@ -1,4 +1,5 @@
 use super::*;
+use crate::c_compat::math::NumberTestingExt;
 use crate::value::ZqValue;
 use indexmap::IndexMap;
 use serde_json::json;

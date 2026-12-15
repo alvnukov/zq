@@ -2747,6 +2747,7 @@ impl Parser {
 #[allow(clippy::items_after_test_module)]
 mod tests {
     use super::*;
+    use crate::c_compat::math::NumberTestingExt;
     use std::fs;
 
     #[test]

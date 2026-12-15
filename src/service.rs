@@ -4,6 +4,7 @@ use clap::Parser;
 use clap_complete::generate;
 #[cfg(test)]
 use serde_json::Value as JsonValue;
+use serde_json::__private157::NumberTestingExt;
 use std::borrow::Cow;
 use std::fs;
 use std::io::{self, Write};

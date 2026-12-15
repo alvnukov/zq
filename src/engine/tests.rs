@@ -90,6 +90,50 @@ fn native_stream_direct_writer_emits_json_and_raw_string_output() {
 }
 
 #[test]
+fn native_stream_direct_writer_separates_only_emitted_values() {
+    let input = b"{\"n\":0}\n{\"n\":1}\n{\"n\":0}\n{\"n\":2}\n{\"n\":0}";
+    for (join_output, expected) in [(false, "1\n2\n"), (true, "12")] {
+        let mut out = Vec::new();
+        try_run_jq_native_stream_json_reader_write_options_native(
+            "select(.n > 0) | .n",
+            &input[..],
+            RunOptions::default(),
+            &mut out,
+            NativeJsonWriteOptions { compact: true, raw_output: false, join_output, indent: 2 },
+        )
+        .expect("direct writer");
+        assert_eq!(out, expected.as_bytes());
+    }
+}
+
+#[test]
+fn native_stream_direct_writer_rejects_unsupported_modes_before_writing() {
+    for (query, null_input) in [
+        (".", true),
+        ("inputs", false),
+        ("input_line_number", false),
+        (r#".text | test("a.*")"#, false),
+    ] {
+        let mut out = Vec::new();
+        let error = try_run_jq_native_stream_json_reader_write_options_native(
+            query,
+            &b"1\n2"[..],
+            RunOptions { null_input },
+            &mut out,
+            NativeJsonWriteOptions {
+                compact: true,
+                raw_output: false,
+                join_output: false,
+                indent: 2,
+            },
+        )
+        .expect_err("unsupported direct write");
+        assert!(matches!(error, Error::Query(crate::QueryError::Unsupported(_))));
+        assert!(out.is_empty());
+    }
+}
+
+#[test]
 fn native_stream_direct_writer_preserves_large_raw_integer() {
     let mut out = Vec::new();
     let input = std::io::Cursor::new(br#"{"n":123456789012345678901234567890}"#.to_vec());
@@ -122,6 +166,21 @@ fn native_stream_direct_writer_reports_runtime_input_path() {
         err.to_string(),
         "Cannot index string with string \"value\" at input[1] path $[\"value\"]"
     );
+}
+
+#[test]
+fn native_stream_reader_stops_on_sink_error_before_invalid_input() {
+    let error = try_run_jq_native_stream_json_reader_options_native(
+        ".n",
+        &b"{\"n\":1}\ninvalid"[..],
+        RunOptions::default(),
+        |value| {
+            assert_eq!(value, ZqValue::from(1));
+            Err("sink failed".to_string())
+        },
+    )
+    .expect_err("sink error");
+    assert_eq!(error.to_string(), "sink failed");
 }
 
 #[test]

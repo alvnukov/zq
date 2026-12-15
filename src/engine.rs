@@ -286,7 +286,9 @@ where
 }
 
 pub fn supports_native_stream_json_direct_write(query: &str) -> bool {
-    crate::native_engine::supports_direct_json_stream_write(query)
+    crate::native_engine::try_compile(query)
+        .and_then(|program| program.direct_json_write_plan())
+        .is_some()
 }
 
 pub fn try_run_jq_native_stream_json_reader_write_options_native<R, W>(
@@ -306,14 +308,14 @@ where
         return Err(Error::Query(crate::QueryError::Unsupported(compile_error)));
     };
 
-    if run_options.null_input || !program.supports_direct_json_stream_write() {
+    let plan = if run_options.null_input { None } else { program.direct_json_write_plan() };
+    let Some(plan) = plan else {
         return Err(Error::Query(crate::QueryError::Unsupported(format!(
             "query is not supported by direct json stream writer: {query}"
         ))));
-    }
+    };
 
-    program
-        .execute_json_reader_stream_direct_write(Box::new(reader), writer, write_options)
+    plan.execute_json_reader_stream_write_json(Box::new(reader), writer, write_options)
         .map_err(|e| Error::Query(crate::QueryError::Runtime(e)))?;
     Ok(NativeStreamStatus::Executed)
 }

@@ -69,22 +69,9 @@ impl FastProgram {
     where
         F: FnMut(ZqValue) -> Result<(), String>,
     {
-        let mut parser = serde_json::Deserializer::from_str(input);
-        let mut scratch = JsonDocScratch::default();
-        let mut input_index = 0usize;
-        loop {
-            match scratch.parse_json_with_root_filter(&mut parser, self.root_field_filter.as_ref())
-            {
-                Ok(doc) => {
-                    self.execute_doc(&doc, input_index, emit)?;
-                    scratch.recycle(doc);
-                    input_index += 1;
-                }
-                Err(err) if err.is_eof() => break,
-                Err(err) => return Err(format!("json parse error: {err}")),
-            }
-        }
-        Ok(())
+        self.execute_json_stream(serde_json::Deserializer::from_str(input), |value| {
+            emit(value.into_owned())
+        })
     }
 
     pub(crate) fn execute_json_reader_stream<F>(
@@ -95,22 +82,9 @@ impl FastProgram {
     where
         F: FnMut(ZqValue) -> Result<(), String>,
     {
-        let mut parser = serde_json::Deserializer::from_reader(reader);
-        let mut scratch = JsonDocScratch::default();
-        let mut input_index = 0usize;
-        loop {
-            match scratch.parse_json_with_root_filter(&mut parser, self.root_field_filter.as_ref())
-            {
-                Ok(doc) => {
-                    self.execute_doc(&doc, input_index, emit)?;
-                    scratch.recycle(doc);
-                    input_index += 1;
-                }
-                Err(err) if err.is_eof() => break,
-                Err(err) => return Err(format!("json parse error: {err}")),
-            }
-        }
-        Ok(())
+        self.execute_json_stream(serde_json::Deserializer::from_reader(reader), |value| {
+            emit(value.into_owned())
+        })
     }
 
     pub(crate) fn execute_json_reader_stream_write_json<W: Write>(
@@ -119,75 +93,53 @@ impl FastProgram {
         writer: &mut W,
         options: JsonWriteOptions,
     ) -> Result<(), String> {
-        let mut parser = serde_json::Deserializer::from_reader(reader);
-        let mut scratch = JsonDocScratch::default();
         let mut json_scratch = Vec::new();
         let pretty_indent = (!options.compact).then(|| vec![b' '; options.indent]);
         let mut wrote_any = false;
-        let mut input_index = 0usize;
-        loop {
-            match scratch.parse_json_with_root_filter(&mut parser, self.root_field_filter.as_ref())
-            {
-                Ok(doc) => {
-                    self.execute_doc_write_json(
-                        &doc,
-                        input_index,
-                        writer,
-                        &mut wrote_any,
-                        &mut json_scratch,
-                        pretty_indent.as_deref(),
-                        options,
-                    )?;
-                    scratch.recycle(doc);
-                    input_index += 1;
-                }
-                Err(err) if err.is_eof() => break,
-                Err(err) => return Err(format!("json parse error: {err}")),
+        self.execute_json_stream(serde_json::Deserializer::from_reader(reader), |value| {
+            if wrote_any && !options.join_output {
+                writer.write_all(b"\n").map_err(|e| e.to_string())?;
             }
-        }
+            write_json_evaluated_line(
+                writer,
+                &value,
+                options.compact,
+                options.raw_output,
+                &mut json_scratch,
+                pretty_indent.as_deref(),
+            )?;
+            wrote_any = true;
+            Ok(())
+        })?;
         if wrote_any && !options.join_output {
             writer.write_all(b"\n").map_err(|e| e.to_string())?;
         }
         Ok(())
     }
 
-    fn execute_doc<F>(&self, doc: &DocTape, input_index: usize, emit: &mut F) -> Result<(), String>
-    where
-        F: FnMut(ZqValue) -> Result<(), String>,
-    {
-        for branch in &self.branches {
-            if let Some(value) = branch.eval(doc, input_index)? {
-                emit(value.into_owned())?;
-            }
-        }
-        Ok(())
-    }
-
-    fn execute_doc_write_json<W: Write>(
+    fn execute_json_stream<'de, R>(
         &self,
-        doc: &DocTape,
-        input_index: usize,
-        writer: &mut W,
-        wrote_any: &mut bool,
-        scratch: &mut Vec<u8>,
-        pretty_indent: Option<&[u8]>,
-        options: JsonWriteOptions,
-    ) -> Result<(), String> {
-        for branch in &self.branches {
-            if let Some(value) = branch.eval(doc, input_index)? {
-                if *wrote_any && !options.join_output {
-                    writer.write_all(b"\n").map_err(|e| e.to_string())?;
+        mut parser: serde_json::Deserializer<R>,
+        mut emit: impl FnMut(EvaluatedNode<'_>) -> Result<(), String>,
+    ) -> Result<(), String>
+    where
+        R: serde_json::de::Read<'de>,
+    {
+        let mut scratch = JsonDocScratch::default();
+        for input_index in 0.. {
+            let doc = match scratch
+                .parse_json_with_root_filter(&mut parser, self.root_field_filter.as_ref())
+            {
+                Ok(doc) => doc,
+                Err(err) if err.is_eof() => break,
+                Err(err) => return Err(format!("json parse error: {err}")),
+            };
+            for branch in &self.branches {
+                if let Some(value) = branch.eval(&doc, input_index)? {
+                    emit(value)?;
                 }
-                write_json_evaluated_line(
-                    writer,
-                    &value,
-                    options.compact,
-                    options.raw_output,
-                    scratch,
-                    pretty_indent,
-                )?;
-                *wrote_any = true;
             }
+            scratch.recycle(doc);
         }
         Ok(())
     }

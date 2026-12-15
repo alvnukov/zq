@@ -24,10 +24,10 @@ jobs:
           - os: ubuntu-24.04
             target: x86_64-unknown-linux-musl
             archive_ext: tar.gz
-          - os: macos-15
+          - os: macos-26
             target: x86_64-apple-darwin
             archive_ext: tar.gz
-          - os: macos-15
+          - os: macos-26
             target: aarch64-apple-darwin
             archive_ext: tar.gz
           - os: windows-2022

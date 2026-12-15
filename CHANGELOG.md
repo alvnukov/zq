@@ -7,6 +7,11 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+## [1.5.5] - 2026-12-15
+
+### Changed
+- Direct JSON output now reuses the validated query plan, avoiding repeated compilation within each write call.
+
 ## [1.5.4] - 2026-08-09
 
 ### Fixed
@@ -66,7 +71,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 ### Added
 - Expanded compatibility and test coverage baseline.
 
-[Unreleased]: https://github.com/alvnukov/zq/compare/v1.5.4...HEAD
+[Unreleased]: https://github.com/alvnukov/zq/compare/v1.5.5...HEAD
+[1.5.5]: https://github.com/alvnukov/zq/releases/tag/v1.5.5
 [1.5.4]: https://github.com/alvnukov/zq/releases/tag/v1.5.4
 [1.5.3]: https://github.com/alvnukov/zq/releases/tag/v1.5.3
 [1.5.2]: https://github.com/alvnukov/zq/releases/tag/v1.5.2
